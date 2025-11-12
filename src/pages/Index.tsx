@@ -1,12 +1,73 @@
-// Update this page (the content is just a fallback if you fail to update the page)
+import { Header } from "@/components/Header";
+import { Button } from "@/components/ui/button";
+import { Link } from "react-router-dom";
+import { BookOpen, Search, Star } from "lucide-react";
 
 const Index = () => {
   return (
-    <div className="flex min-h-screen items-center justify-center bg-background">
-      <div className="text-center">
-        <h1 className="mb-4 text-4xl font-bold">Welcome to Your Blank App</h1>
-        <p className="text-xl text-muted-foreground">Start building your amazing project here!</p>
-      </div>
+    <div className="min-h-screen bg-gradient-subtle">
+      <Header />
+      
+      <main>
+        {/* Hero Section */}
+        <section className="container mx-auto px-4 py-20 text-center">
+          <div className="max-w-3xl mx-auto space-y-6">
+            <h1 className="text-5xl md:text-6xl font-bold text-foreground">
+              Sua Biblioteca <span className="bg-gradient-warm bg-clip-text text-transparent">Virtual</span>
+            </h1>
+            <p className="text-xl text-muted-foreground">
+              Descubra, alugue e avalie milhares de livros. Tudo em um só lugar.
+            </p>
+            <div className="flex gap-4 justify-center pt-4">
+              <Link to="/catalog">
+                <Button size="lg" className="text-lg">
+                  Explorar Catálogo
+                </Button>
+              </Link>
+              <Link to="/auth">
+                <Button size="lg" variant="outline" className="text-lg">
+                  Criar Conta
+                </Button>
+              </Link>
+            </div>
+          </div>
+        </section>
+
+        {/* Features */}
+        <section className="container mx-auto px-4 py-16">
+          <div className="grid md:grid-cols-3 gap-8">
+            <div className="bg-card p-8 rounded-lg shadow-book hover:shadow-book-hover transition-shadow">
+              <div className="w-12 h-12 bg-gradient-warm rounded-lg flex items-center justify-center mb-4">
+                <BookOpen className="h-6 w-6 text-primary-foreground" />
+              </div>
+              <h3 className="text-xl font-semibold mb-2">Vasto Catálogo</h3>
+              <p className="text-muted-foreground">
+                Milhares de títulos para você escolher, de todos os gêneros e autores.
+              </p>
+            </div>
+
+            <div className="bg-card p-8 rounded-lg shadow-book hover:shadow-book-hover transition-shadow">
+              <div className="w-12 h-12 bg-gradient-warm rounded-lg flex items-center justify-center mb-4">
+                <Search className="h-6 w-6 text-primary-foreground" />
+              </div>
+              <h3 className="text-xl font-semibold mb-2">Busca Fácil</h3>
+              <p className="text-muted-foreground">
+                Encontre exatamente o que procura com nosso sistema de busca avançado.
+              </p>
+            </div>
+
+            <div className="bg-card p-8 rounded-lg shadow-book hover:shadow-book-hover transition-shadow">
+              <div className="w-12 h-12 bg-gradient-warm rounded-lg flex items-center justify-center mb-4">
+                <Star className="h-6 w-6 text-primary-foreground" />
+              </div>
+              <h3 className="text-xl font-semibold mb-2">Avaliações</h3>
+              <p className="text-muted-foreground">
+                Compartilhe sua opinião e descubra o que outros leitores acham.
+              </p>
+            </div>
+          </div>
+        </section>
+      </main>
     </div>
   );
 };

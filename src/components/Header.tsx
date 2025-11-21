@@ -1,6 +1,6 @@
 import { Link } from "react-router-dom";
 import { Button } from "@/components/ui/button";
-import { BookOpen, User, LogOut, Menu, X } from "lucide-react";
+import { BookOpen, User, LogOut, Menu, UserCog } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useEffect, useState } from "react";
 import { Session } from "@supabase/supabase-js";
@@ -55,6 +55,12 @@ export const Header = () => {
                   Meus Livros
                 </Button>
               </Link>
+              <Link to="/profile">
+                <Button variant="ghost">
+                  <UserCog className="h-4 w-4 mr-2" />
+                  Meu Perfil
+                </Button>
+              </Link>
               <Button variant="ghost" onClick={handleLogout}>
                 <LogOut className="h-4 w-4 mr-2" />
                 Sair
@@ -88,6 +94,12 @@ export const Header = () => {
                     <Button variant="ghost" className="w-full justify-start">
                       <User className="h-4 w-4 mr-2" />
                       Meus Livros
+                    </Button>
+                  </Link>
+                  <Link to="/profile" onClick={() => setMobileMenuOpen(false)}>
+                    <Button variant="ghost" className="w-full justify-start">
+                      <UserCog className="h-4 w-4 mr-2" />
+                      Meu Perfil
                     </Button>
                   </Link>
                   <Button 

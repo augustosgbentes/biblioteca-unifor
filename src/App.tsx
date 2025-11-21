@@ -8,6 +8,7 @@ import Auth from "./pages/Auth";
 import Catalog from "./pages/Catalog";
 import BookDetails from "./pages/BookDetails";
 import MyBooks from "./pages/MyBooks";
+import Admin from "./pages/Admin";
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
@@ -24,6 +25,7 @@ const App = () => (
           <Route path="/catalog" element={<Catalog />} />
           <Route path="/book/:id" element={<BookDetails />} />
           <Route path="/my-books" element={<MyBooks />} />
+          <Route path="/admin" element={<Admin />} />
           {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
           <Route path="*" element={<NotFound />} />
         </Routes>

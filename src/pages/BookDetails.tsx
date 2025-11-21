@@ -2,6 +2,7 @@ import { Header } from "@/components/Header";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Textarea } from "@/components/ui/textarea";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Star } from "lucide-react";
 import { useParams, useNavigate } from "react-router-dom";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
@@ -50,7 +51,13 @@ const BookDetails = () => {
     queryFn: async () => {
       const { data, error } = await supabase
         .from("reviews")
-        .select("*")
+        .select(`
+          *,
+          profiles:user_id (
+            name,
+            avatar_url
+          )
+        `)
         .eq("book_id", id)
         .order("created_at", { ascending: false });
       if (error) throw error;
@@ -246,27 +253,38 @@ const BookDetails = () => {
 
           <div className="space-y-4">
             {reviews && reviews.length > 0 ? (
-              reviews.map((review) => (
+              reviews.map((review: any) => (
                 <Card key={review.id} className="shadow-book">
                   <CardContent className="pt-6">
-                    <div className="flex items-center gap-2 mb-2">
-                      <div className="flex">
-                        {[...Array(5)].map((_, i) => (
-                          <Star
-                            key={i}
-                            className={`h-4 w-4 ${
-                              i < review.rating
-                                ? "fill-primary text-primary"
-                                : "text-muted-foreground"
-                            }`}
-                          />
-                        ))}
+                    <div className="flex items-start gap-4 mb-3">
+                      <Avatar className="h-10 w-10">
+                        <AvatarImage src={review.profiles?.avatar_url} alt={review.profiles?.name} />
+                        <AvatarFallback>
+                          {review.profiles?.name?.charAt(0) || "U"}
+                        </AvatarFallback>
+                      </Avatar>
+                      <div className="flex-1">
+                        <div className="flex items-center justify-between mb-1">
+                          <span className="font-semibold">{review.profiles?.name || "Usuário"}</span>
+                          <span className="text-sm text-muted-foreground">
+                            {new Date(review.created_at).toLocaleDateString("pt-BR")}
+                          </span>
+                        </div>
+                        <div className="flex mb-2">
+                          {[...Array(5)].map((_, i) => (
+                            <Star
+                              key={i}
+                              className={`h-4 w-4 ${
+                                i < review.rating
+                                  ? "fill-primary text-primary"
+                                  : "text-muted-foreground"
+                              }`}
+                            />
+                          ))}
+                        </div>
+                        <p className="text-muted-foreground">{review.comment}</p>
                       </div>
-                      <span className="text-sm text-muted-foreground">
-                        {new Date(review.created_at).toLocaleDateString("pt-BR")}
-                      </span>
                     </div>
-                    <p className="text-muted-foreground">{review.comment}</p>
                   </CardContent>
                 </Card>
               ))

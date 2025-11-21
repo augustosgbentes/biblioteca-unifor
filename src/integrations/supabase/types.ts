@@ -129,6 +129,7 @@ export type Database = {
       }
       reviews: {
         Row: {
+          approved: boolean
           book_id: string
           comment: string
           created_at: string
@@ -137,6 +138,7 @@ export type Database = {
           user_id: string
         }
         Insert: {
+          approved?: boolean
           book_id: string
           comment: string
           created_at?: string
@@ -145,6 +147,7 @@ export type Database = {
           user_id: string
         }
         Update: {
+          approved?: boolean
           book_id?: string
           comment?: string
           created_at?: string

@@ -79,10 +79,10 @@ const Admin = () => {
         <h1 className="text-3xl font-bold mb-8">Área Administrativa</h1>
         
         <Tabs defaultValue="books" className="w-full">
-          <TabsList className="grid w-full grid-cols-3 max-w-2xl">
+          <TabsList className="grid w-full grid-cols-3 max-w-3xl">
             <TabsTrigger value="books">Livros</TabsTrigger>
-            <TabsTrigger value="reviews">Avaliações</TabsTrigger>
             <TabsTrigger value="rentals">Aluguéis</TabsTrigger>
+            <TabsTrigger value="reviews">Avaliações</TabsTrigger>
           </TabsList>
           
           <TabsContent value="books" className="space-y-6">
@@ -111,20 +111,6 @@ const Admin = () => {
             </Card>
           </TabsContent>
           
-          <TabsContent value="reviews">
-            <Card>
-              <CardHeader>
-                <CardTitle>Gerenciar Avaliações</CardTitle>
-                <CardDescription>
-                  Visualize e remova avaliações dos livros
-                </CardDescription>
-              </CardHeader>
-              <CardContent>
-                <ReviewList />
-              </CardContent>
-            </Card>
-          </TabsContent>
-          
           <TabsContent value="rentals">
             <Card>
               <CardHeader>
@@ -135,6 +121,20 @@ const Admin = () => {
               </CardHeader>
               <CardContent>
                 <RentalList />
+              </CardContent>
+            </Card>
+          </TabsContent>
+          
+          <TabsContent value="reviews">
+            <Card>
+              <CardHeader>
+                <CardTitle>Gerenciar Avaliações</CardTitle>
+                <CardDescription>
+                  Aprove ou remova avaliações dos livros. Apenas avaliações aprovadas serão visíveis para os usuários.
+                </CardDescription>
+              </CardHeader>
+              <CardContent>
+                <ReviewList />
               </CardContent>
             </Card>
           </TabsContent>

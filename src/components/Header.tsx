@@ -50,10 +50,7 @@ export const Header = () => {
           {session ? (
             <>
               <Link to="/my-books">
-                <Button variant="ghost">
-                  <User className="h-4 w-4 mr-2" />
-                  Meus Livros
-                </Button>
+                <Button variant="ghost">Meus Livros</Button>
               </Link>
               <Link to="/profile">
                 <Button variant="ghost">
@@ -92,7 +89,6 @@ export const Header = () => {
                 <>
                   <Link to="/my-books" onClick={() => setMobileMenuOpen(false)}>
                     <Button variant="ghost" className="w-full justify-start">
-                      <User className="h-4 w-4 mr-2" />
                       Meus Livros
                     </Button>
                   </Link>

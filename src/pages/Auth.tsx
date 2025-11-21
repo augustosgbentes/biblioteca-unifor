@@ -5,6 +5,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { supabase } from "@/integrations/supabase/client";
 import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
@@ -15,9 +16,31 @@ const authSchema = z.object({
   password: z.string().min(6, { message: "A senha deve ter no mínimo 6 caracteres" }).max(100),
 });
 
+const signUpSchema = authSchema.extend({
+  name: z.string().trim().min(3, { message: "Nome deve ter no mínimo 3 caracteres" }).max(100),
+  enrollment: z.string().trim().min(1, { message: "Matrícula é obrigatória" }).max(50),
+  course: z.string().min(1, { message: "Selecione um curso" }),
+});
+
+const courses = [
+  "Administração",
+  "Ciência da Computação",
+  "Direito",
+  "Engenharia Civil",
+  "Medicina",
+  "Psicologia",
+  "Arquitetura e Urbanismo",
+  "Enfermagem",
+  "Educação Física",
+  "Outro"
+];
+
 const Auth = () => {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [name, setName] = useState("");
+  const [enrollment, setEnrollment] = useState("");
+  const [course, setCourse] = useState("");
   const [loading, setLoading] = useState(false);
   const navigate = useNavigate();
 
@@ -25,11 +48,11 @@ const Auth = () => {
     e.preventDefault();
     
     try {
-      authSchema.parse({ email, password });
+      signUpSchema.parse({ email, password, name, enrollment, course });
       setLoading(true);
 
       const redirectUrl = `${window.location.origin}/`;
-      const { error } = await supabase.auth.signUp({
+      const { data: authData, error: authError } = await supabase.auth.signUp({
         email,
         password,
         options: {
@@ -37,16 +60,36 @@ const Auth = () => {
         },
       });
 
-      if (error) {
-        if (error.message.includes("already registered")) {
+      if (authError) {
+        if (authError.message.includes("already registered")) {
           toast.error("Este email já está cadastrado. Tente fazer login.");
         } else {
-          toast.error(error.message);
+          toast.error(authError.message);
         }
-      } else {
-        toast.success("Conta criada com sucesso! Você já pode fazer login.");
-        setEmail("");
-        setPassword("");
+        return;
+      }
+
+      if (authData.user) {
+        const { error: profileError } = await supabase
+          .from("profiles")
+          .insert({
+            user_id: authData.user.id,
+            name,
+            email,
+            enrollment,
+            course,
+          });
+
+        if (profileError) {
+          toast.error("Erro ao criar perfil: " + profileError.message);
+        } else {
+          toast.success("Conta criada com sucesso! Você já pode fazer login.");
+          setEmail("");
+          setPassword("");
+          setName("");
+          setEnrollment("");
+          setCourse("");
+        }
       }
     } catch (error) {
       if (error instanceof z.ZodError) {
@@ -136,6 +179,18 @@ const Auth = () => {
               <TabsContent value="signup">
                 <form onSubmit={handleSignUp} className="space-y-4">
                   <div className="space-y-2">
+                    <Label htmlFor="signup-name">Nome Completo</Label>
+                    <Input
+                      id="signup-name"
+                      type="text"
+                      placeholder="Seu nome completo"
+                      value={name}
+                      onChange={(e) => setName(e.target.value)}
+                      required
+                      maxLength={100}
+                    />
+                  </div>
+                  <div className="space-y-2">
                     <Label htmlFor="signup-email">Email</Label>
                     <Input
                       id="signup-email"
@@ -146,6 +201,33 @@ const Auth = () => {
                       required
                       maxLength={255}
                     />
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="signup-enrollment">Matrícula</Label>
+                    <Input
+                      id="signup-enrollment"
+                      type="text"
+                      placeholder="Sua matrícula"
+                      value={enrollment}
+                      onChange={(e) => setEnrollment(e.target.value)}
+                      required
+                      maxLength={50}
+                    />
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="signup-course">Curso</Label>
+                    <Select value={course} onValueChange={setCourse} required>
+                      <SelectTrigger id="signup-course">
+                        <SelectValue placeholder="Selecione seu curso" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {courses.map((c) => (
+                          <SelectItem key={c} value={c}>
+                            {c}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
                   </div>
                   <div className="space-y-2">
                     <Label htmlFor="signup-password">Senha</Label>

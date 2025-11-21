@@ -18,6 +18,7 @@ export type Database = {
         Row: {
           author: string
           available: boolean
+          course: string | null
           cover_url: string | null
           created_at: string
           description: string | null
@@ -28,6 +29,7 @@ export type Database = {
         Insert: {
           author: string
           available?: boolean
+          course?: string | null
           cover_url?: string | null
           created_at?: string
           description?: string | null
@@ -38,12 +40,46 @@ export type Database = {
         Update: {
           author?: string
           available?: boolean
+          course?: string | null
           cover_url?: string | null
           created_at?: string
           description?: string | null
           genre?: string
           id?: string
           title?: string
+        }
+        Relationships: []
+      }
+      profiles: {
+        Row: {
+          course: string
+          created_at: string
+          email: string
+          enrollment: string
+          id: string
+          name: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          course: string
+          created_at?: string
+          email: string
+          enrollment: string
+          id?: string
+          name: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          course?: string
+          created_at?: string
+          email?: string
+          enrollment?: string
+          id?: string
+          name?: string
+          updated_at?: string
+          user_id?: string
         }
         Relationships: []
       }

@@ -5,6 +5,7 @@ import { BookOpen, Search, Star, CheckCircle, Clock } from "lucide-react";
 import { useState, useEffect } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { Session } from "@supabase/supabase-js";
+import Footer from "@/components/Footer";
 
 const Index = () => {
   const [session, setSession] = useState<Session | null>(null);
@@ -24,10 +25,10 @@ const Index = () => {
   }, []);
 
   return (
-    <div className="min-h-screen bg-gradient-subtle">
+    <div className="min-h-screen bg-gradient-subtle flex flex-col">
       <Header />
       
-      <main>
+      <main className="flex-1">
         {/* Hero Section */}
         <section className="container mx-auto px-4 py-20 text-center">
           <div className="max-w-3xl mx-auto space-y-6">
@@ -142,6 +143,7 @@ const Index = () => {
           </div>
         </section>
       </main>
+      <Footer />
     </div>
   );
 };

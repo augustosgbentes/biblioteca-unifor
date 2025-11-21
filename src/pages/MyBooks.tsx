@@ -12,6 +12,7 @@ import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 import { AlertCircle, Search } from "lucide-react";
 import { differenceInDays } from "date-fns";
+import Footer from "@/components/Footer";
 
 const MyBooks = () => {
   const [session, setSession] = useState<Session | null>(null);
@@ -194,10 +195,10 @@ const MyBooks = () => {
   };
 
   if (isLoading) {
-    return (
-      <div className="min-h-screen bg-gradient-subtle">
-        <Header />
-        <main className="container mx-auto px-4 py-8">
+  return (
+    <div className="min-h-screen bg-gradient-subtle flex flex-col">
+      <Header />
+      <main className="container mx-auto px-4 py-8 flex-1">
           <p className="text-center">Carregando...</p>
         </main>
       </div>
@@ -268,6 +269,7 @@ const MyBooks = () => {
           </div>
         )}
       </main>
+      <Footer />
     </div>
   );
 };

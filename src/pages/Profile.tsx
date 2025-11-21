@@ -10,6 +10,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 import { Session } from "@supabase/supabase-js";
+import Footer from "@/components/Footer";
 
 const Profile = () => {
   const navigate = useNavigate();
@@ -133,10 +134,10 @@ const Profile = () => {
   };
 
   if (loading) {
-    return (
-      <div className="min-h-screen bg-gradient-subtle">
-        <Header />
-        <main className="container mx-auto px-4 py-8">
+  return (
+    <div className="min-h-screen bg-gradient-subtle flex flex-col">
+      <Header />
+      <main className="container mx-auto px-4 py-8 flex-1">
           <p className="text-center">Carregando...</p>
         </main>
       </div>
@@ -247,6 +248,7 @@ const Profile = () => {
           </Card>
         </div>
       </main>
+      <Footer />
     </div>
   );
 };

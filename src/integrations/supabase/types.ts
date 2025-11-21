@@ -24,6 +24,9 @@ export type Database = {
           description: string | null
           genre: string
           id: string
+          publication_year: number | null
+          publisher: string | null
+          quantity: number
           title: string
         }
         Insert: {
@@ -35,6 +38,9 @@ export type Database = {
           description?: string | null
           genre: string
           id?: string
+          publication_year?: number | null
+          publisher?: string | null
+          quantity?: number
           title: string
         }
         Update: {
@@ -46,6 +52,9 @@ export type Database = {
           description?: string | null
           genre?: string
           id?: string
+          publication_year?: number | null
+          publisher?: string | null
+          quantity?: number
           title?: string
         }
         Relationships: []

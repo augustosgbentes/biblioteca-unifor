@@ -7,6 +7,7 @@ import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Button } from "@/components/ui/button";
+import Footer from "@/components/Footer";
 
 const Catalog = () => {
   const [searchQuery, setSearchQuery] = useState("");
@@ -84,10 +85,10 @@ const Catalog = () => {
   ];
 
   return (
-    <div className="min-h-screen bg-gradient-subtle">
+    <div className="min-h-screen bg-gradient-subtle flex flex-col">
       <Header />
       
-      <main className="container mx-auto px-4 py-8">
+      <main className="container mx-auto px-4 py-8 flex-1">
         <div className="mb-8 space-y-4">
           <h1 className="text-3xl md:text-4xl font-bold">Catálogo de Livros</h1>
           
@@ -182,6 +183,7 @@ const Catalog = () => {
           </div>
         )}
       </main>
+      <Footer />
     </div>
   );
 };

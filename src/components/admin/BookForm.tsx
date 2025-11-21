@@ -39,10 +39,13 @@ const BookForm = ({ book, onSuccess }: BookFormProps) => {
   const [formData, setFormData] = useState({
     title: book?.title || "",
     author: book?.author || "",
-    genre: book?.genre || "",
+    genre: book?.genre || "Ficção", // Keep genre with default value
     course: book?.course || "",
     description: book?.description || "",
     cover_url: book?.cover_url || "",
+    quantity: book?.quantity || 1,
+    publisher: book?.publisher || "",
+    publication_year: book?.publication_year || "",
   });
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -80,10 +83,13 @@ const BookForm = ({ book, onSuccess }: BookFormProps) => {
         setFormData({
           title: "",
           author: "",
-          genre: "",
+          genre: "Ficção",
           course: "",
           description: "",
           cover_url: "",
+          quantity: 1,
+          publisher: "",
+          publication_year: "",
         });
       }
 
@@ -123,23 +129,15 @@ const BookForm = ({ book, onSuccess }: BookFormProps) => {
         </div>
 
         <div className="space-y-2">
-          <Label htmlFor="genre">Gênero *</Label>
-          <Select
+          <Label htmlFor="quantity">Quantidade de Exemplares *</Label>
+          <Input
+            id="quantity"
+            type="number"
+            min="1"
             required
-            value={formData.genre}
-            onValueChange={(value) => setFormData({ ...formData, genre: value })}
-          >
-            <SelectTrigger>
-              <SelectValue placeholder="Selecione o gênero" />
-            </SelectTrigger>
-            <SelectContent>
-              {genres.map((genre) => (
-                <SelectItem key={genre} value={genre}>
-                  {genre}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
+            value={formData.quantity}
+            onChange={(e) => setFormData({ ...formData, quantity: parseInt(e.target.value) || 1 })}
+          />
         </div>
 
         <div className="space-y-2">
@@ -159,6 +157,29 @@ const BookForm = ({ book, onSuccess }: BookFormProps) => {
               ))}
             </SelectContent>
           </Select>
+        </div>
+      </div>
+
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div className="space-y-2">
+          <Label htmlFor="publisher">Editora</Label>
+          <Input
+            id="publisher"
+            value={formData.publisher}
+            onChange={(e) => setFormData({ ...formData, publisher: e.target.value })}
+          />
+        </div>
+
+        <div className="space-y-2">
+          <Label htmlFor="publication_year">Ano de Publicação</Label>
+          <Input
+            id="publication_year"
+            type="number"
+            min="1000"
+            max={new Date().getFullYear()}
+            value={formData.publication_year}
+            onChange={(e) => setFormData({ ...formData, publication_year: parseInt(e.target.value) || "" })}
+          />
         </div>
       </div>
 

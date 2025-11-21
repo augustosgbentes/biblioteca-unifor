@@ -10,6 +10,8 @@ import { supabase } from "@/integrations/supabase/client";
 import { useState, useEffect } from "react";
 import { toast } from "sonner";
 import { Session } from "@supabase/supabase-js";
+import RentalConfirmDialog from "@/components/RentalConfirmDialog";
+import Footer from "@/components/Footer";
 
 const BookDetails = () => {
   const { id } = useParams();
@@ -18,6 +20,7 @@ const BookDetails = () => {
   const [session, setSession] = useState<Session | null>(null);
   const [rating, setRating] = useState(0);
   const [comment, setComment] = useState("");
+  const [showRentalDialog, setShowRentalDialog] = useState(false);
 
   useEffect(() => {
     supabase.auth.getSession().then(({ data: { session } }) => {
@@ -66,10 +69,20 @@ const BookDetails = () => {
   });
 
   const rentMutation = useMutation({
-    mutationFn: async () => {
+    mutationFn: async (password: string) => {
       if (!session) {
         navigate("/auth");
         return;
+      }
+
+      // Verify password
+      const { error: signInError } = await supabase.auth.signInWithPassword({
+        email: session.user.email!,
+        password: password,
+      });
+
+      if (signInError) {
+        throw new Error("Senha incorreta");
       }
 
       // Check if user already has an active rental of this book
@@ -82,8 +95,7 @@ const BookDetails = () => {
         .maybeSingle();
 
       if (existingRental) {
-        toast.error("Você já possui este livro alugado.");
-        return;
+        throw new Error("Você já possui este livro alugado.");
       }
 
       const { error } = await supabase.from("rentals").insert({
@@ -95,6 +107,7 @@ const BookDetails = () => {
     },
     onSuccess: () => {
       toast.success("Livro alugado com sucesso!");
+      setShowRentalDialog(false);
       queryClient.invalidateQueries({ queryKey: ["book", id] });
     },
     onError: (error: any) => {
@@ -218,16 +231,19 @@ const BookDetails = () => {
             
             <Button
               size="lg"
-              onClick={() => rentMutation.mutate()}
-              disabled={!book.available || rentMutation.isPending}
+              onClick={() => setShowRentalDialog(true)}
+              disabled={!book.available}
               className="w-full md:w-auto"
             >
-              {rentMutation.isPending
-                ? "Alugando..."
-                : book.available
-                ? "Alugar Livro"
-                : "Indisponível"}
+              {book.available ? "Alugar Livro" : "Indisponível"}
             </Button>
+            
+            <RentalConfirmDialog
+              open={showRentalDialog}
+              onOpenChange={setShowRentalDialog}
+              onConfirm={(password) => rentMutation.mutateAsync(password)}
+              isLoading={rentMutation.isPending}
+            />
           </div>
         </div>
 
@@ -324,6 +340,7 @@ const BookDetails = () => {
           </div>
         </div>
       </main>
+      <Footer />
     </div>
   );
 };

@@ -7,7 +7,9 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import BookForm from "@/components/admin/BookForm";
 import BookList from "@/components/admin/BookList";
 import ReviewList from "@/components/admin/ReviewList";
+import RentalList from "@/components/admin/RentalList";
 import { Loader2 } from "lucide-react";
+import Footer from "@/components/Footer";
 
 const Admin = () => {
   const navigate = useNavigate();
@@ -71,15 +73,16 @@ const Admin = () => {
   }
 
   return (
-    <div className="min-h-screen">
+    <div className="min-h-screen flex flex-col">
       <Header />
-      <main className="container mx-auto px-4 py-8">
+      <main className="container mx-auto px-4 py-8 flex-1">
         <h1 className="text-3xl font-bold mb-8">Área Administrativa</h1>
         
         <Tabs defaultValue="books" className="w-full">
-          <TabsList className="grid w-full grid-cols-2 max-w-md">
+          <TabsList className="grid w-full grid-cols-3 max-w-2xl">
             <TabsTrigger value="books">Livros</TabsTrigger>
             <TabsTrigger value="reviews">Avaliações</TabsTrigger>
+            <TabsTrigger value="rentals">Aluguéis</TabsTrigger>
           </TabsList>
           
           <TabsContent value="books" className="space-y-6">
@@ -121,8 +124,23 @@ const Admin = () => {
               </CardContent>
             </Card>
           </TabsContent>
+          
+          <TabsContent value="rentals">
+            <Card>
+              <CardHeader>
+                <CardTitle>Livros Alugados</CardTitle>
+                <CardDescription>
+                  Visualize todos os livros que foram alugados e seus prazos de devolução
+                </CardDescription>
+              </CardHeader>
+              <CardContent>
+                <RentalList />
+              </CardContent>
+            </Card>
+          </TabsContent>
         </Tabs>
       </main>
+      <Footer />
     </div>
   );
 };

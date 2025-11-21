@@ -72,6 +72,20 @@ const BookDetails = () => {
         return;
       }
 
+      // Check if user already has an active rental of this book
+      const { data: existingRental } = await supabase
+        .from("rentals")
+        .select("id")
+        .eq("book_id", id)
+        .eq("user_id", session.user.id)
+        .is("returned_at", null)
+        .maybeSingle();
+
+      if (existingRental) {
+        toast.error("Você já possui este livro alugado.");
+        return;
+      }
+
       const { error } = await supabase.from("rentals").insert({
         book_id: id,
         user_id: session.user.id,
@@ -83,8 +97,8 @@ const BookDetails = () => {
       toast.success("Livro alugado com sucesso!");
       queryClient.invalidateQueries({ queryKey: ["book", id] });
     },
-    onError: () => {
-      toast.error("Erro ao alugar livro. Tente novamente.");
+    onError: (error: any) => {
+      toast.error(error.message || "Erro ao alugar livro. Tente novamente.");
     },
   });
 
@@ -97,6 +111,19 @@ const BookDetails = () => {
 
       if (!rating || !comment.trim()) {
         toast.error("Por favor, preencha todos os campos da avaliação.");
+        return;
+      }
+
+      // Check if user already reviewed this book
+      const { data: existingReview } = await supabase
+        .from("reviews")
+        .select("id")
+        .eq("book_id", id)
+        .eq("user_id", session.user.id)
+        .maybeSingle();
+
+      if (existingReview) {
+        toast.error("Você já avaliou este livro.");
         return;
       }
 
@@ -115,8 +142,9 @@ const BookDetails = () => {
       setComment("");
       queryClient.invalidateQueries({ queryKey: ["reviews", id] });
     },
-    onError: () => {
-      toast.error("Erro ao enviar avaliação. Tente novamente.");
+    onError: (error: any) => {
+      console.error("Error submitting review:", error);
+      toast.error(error.message || "Erro ao enviar avaliação. Tente novamente.");
     },
   });
 

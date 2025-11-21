@@ -1,4 +1,4 @@
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { Loader2 } from "lucide-react";
 import { format, addDays } from "date-fns";
@@ -11,8 +11,14 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { Button } from "@/components/ui/button";
+import { useToast } from "@/hooks/use-toast";
+import { Badge } from "@/components/ui/badge";
 
 const RentalList = () => {
+  const { toast } = useToast();
+  const queryClient = useQueryClient();
+
   const { data: rentals, isLoading } = useQuery({
     queryKey: ["admin-rentals"],
     queryFn: async () => {
@@ -22,6 +28,7 @@ const RentalList = () => {
           id,
           rented_at,
           returned_at,
+          status,
           books:book_id (
             title
           ),
@@ -36,6 +43,57 @@ const RentalList = () => {
       return data;
     },
   });
+
+  const handleApproveRental = async (rentalId: string) => {
+    try {
+      const { error } = await supabase
+        .from("rentals")
+        .update({ status: "active" })
+        .eq("id", rentalId);
+
+      if (error) throw error;
+
+      toast({
+        title: "Aluguel aprovado!",
+        description: "O aluguel foi confirmado com sucesso.",
+      });
+
+      queryClient.invalidateQueries({ queryKey: ["admin-rentals"] });
+    } catch (error: any) {
+      toast({
+        title: "Erro",
+        description: error.message,
+        variant: "destructive",
+      });
+    }
+  };
+
+  const handleConfirmReturn = async (rentalId: string) => {
+    try {
+      const { error } = await supabase
+        .from("rentals")
+        .update({ 
+          status: "returned",
+          returned_at: new Date().toISOString()
+        })
+        .eq("id", rentalId);
+
+      if (error) throw error;
+
+      toast({
+        title: "Devolução confirmada!",
+        description: "A devolução foi confirmada com sucesso.",
+      });
+
+      queryClient.invalidateQueries({ queryKey: ["admin-rentals"] });
+    } catch (error: any) {
+      toast({
+        title: "Erro",
+        description: error.message,
+        variant: "destructive",
+      });
+    }
+  };
 
   if (isLoading) {
     return (
@@ -53,6 +111,21 @@ const RentalList = () => {
     );
   }
 
+  const getStatusBadge = (status: string) => {
+    switch (status) {
+      case "pending":
+        return <Badge variant="outline" className="bg-yellow-100 text-yellow-800">Pendente</Badge>;
+      case "active":
+        return <Badge variant="outline" className="bg-green-100 text-green-800">Ativo</Badge>;
+      case "return_pending":
+        return <Badge variant="outline" className="bg-orange-100 text-orange-800">Devolução Pendente</Badge>;
+      case "returned":
+        return <Badge variant="outline" className="bg-gray-100 text-gray-800">Devolvido</Badge>;
+      default:
+        return <Badge variant="outline">{status}</Badge>;
+    }
+  };
+
   return (
     <div className="rounded-md border">
       <Table>
@@ -64,12 +137,12 @@ const RentalList = () => {
             <TableHead>Data de Aluguel</TableHead>
             <TableHead>Prazo de Devolução</TableHead>
             <TableHead>Status</TableHead>
+            <TableHead>Ações</TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>
           {rentals.map((rental: any) => {
             const dueDate = addDays(new Date(rental.rented_at), 14);
-            const isReturned = rental.returned_at !== null;
             
             return (
               <TableRow key={rental.id}>
@@ -85,10 +158,27 @@ const RentalList = () => {
                   {format(dueDate, "dd/MM/yyyy", { locale: ptBR })}
                 </TableCell>
                 <TableCell>
-                  {isReturned ? (
-                    <span className="text-muted-foreground">Devolvido</span>
-                  ) : (
-                    <span className="text-primary font-medium">Ativo</span>
+                  {getStatusBadge(rental.status)}
+                </TableCell>
+                <TableCell>
+                  {rental.status === "pending" && (
+                    <Button 
+                      size="sm" 
+                      onClick={() => handleApproveRental(rental.id)}
+                    >
+                      Aprovar Aluguel
+                    </Button>
+                  )}
+                  {rental.status === "return_pending" && (
+                    <Button 
+                      size="sm" 
+                      onClick={() => handleConfirmReturn(rental.id)}
+                    >
+                      Confirmar Devolução
+                    </Button>
+                  )}
+                  {(rental.status === "active" || rental.status === "returned") && (
+                    <span className="text-sm text-muted-foreground">-</span>
                   )}
                 </TableCell>
               </TableRow>

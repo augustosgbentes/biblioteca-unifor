@@ -11,7 +11,7 @@ import { useState } from "react";
 const BookList = () => {
   const { toast } = useToast();
   const queryClient = useQueryClient();
-  const [editDialogOpen, setEditDialogOpen] = useState(false);
+  const [editingBook, setEditingBook] = useState<any>(null);
 
   const { data: books, isLoading } = useQuery({
     queryKey: ["admin-books"],
@@ -74,9 +74,9 @@ const BookList = () => {
           </div>
 
           <div className="flex gap-2">
-            <Dialog open={editDialogOpen} onOpenChange={setEditDialogOpen}>
+            <Dialog open={editingBook?.id === book.id} onOpenChange={(open) => !open && setEditingBook(null)}>
               <DialogTrigger asChild>
-                <Button variant="outline" size="icon">
+                <Button variant="outline" size="icon" onClick={() => setEditingBook(book)}>
                   <Pencil className="h-4 w-4" />
                 </Button>
               </DialogTrigger>
@@ -85,9 +85,9 @@ const BookList = () => {
                   <DialogTitle>Editar Livro</DialogTitle>
                 </DialogHeader>
                 <BookForm
-                  book={book}
+                  book={editingBook}
                   onSuccess={() => {
-                    setEditDialogOpen(false);
+                    setEditingBook(null);
                     queryClient.invalidateQueries({ queryKey: ["admin-books"] });
                   }}
                 />

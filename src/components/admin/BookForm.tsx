@@ -53,11 +53,17 @@ const BookForm = ({ book, onSuccess }: BookFormProps) => {
     setLoading(true);
 
     try {
+      // Prepare data, removing empty publication_year
+      const dataToSubmit = {
+        ...formData,
+        publication_year: formData.publication_year || null,
+      };
+
       if (book) {
         // Update existing book
         const { error } = await supabase
           .from("books")
-          .update(formData)
+          .update(dataToSubmit)
           .eq("id", book.id);
 
         if (error) throw error;
@@ -70,7 +76,7 @@ const BookForm = ({ book, onSuccess }: BookFormProps) => {
         // Insert new book
         const { error } = await supabase
           .from("books")
-          .insert([{ ...formData, available: true }]);
+          .insert([{ ...dataToSubmit, available: true }]);
 
         if (error) throw error;
 
@@ -177,8 +183,8 @@ const BookForm = ({ book, onSuccess }: BookFormProps) => {
             type="number"
             min="1000"
             max={new Date().getFullYear()}
-            value={formData.publication_year}
-            onChange={(e) => setFormData({ ...formData, publication_year: parseInt(e.target.value) || "" })}
+            value={formData.publication_year || ""}
+            onChange={(e) => setFormData({ ...formData, publication_year: e.target.value ? parseInt(e.target.value) : "" })}
           />
         </div>
       </div>
@@ -187,7 +193,6 @@ const BookForm = ({ book, onSuccess }: BookFormProps) => {
         <Label htmlFor="cover_url">URL da Capa</Label>
         <Input
           id="cover_url"
-          type="url"
           value={formData.cover_url}
           onChange={(e) => setFormData({ ...formData, cover_url: e.target.value })}
         />

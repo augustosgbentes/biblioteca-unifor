@@ -1,33 +1,18 @@
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
-import { BookOpen, User, LogOut, Menu, UserCog } from "lucide-react";
-import { supabase } from "@/integrations/supabase/client";
-import { useEffect, useState } from "react";
-import { Session } from "@supabase/supabase-js";
-import { useNavigate } from "react-router-dom";
+import { BookOpen, LogOut, Menu, UserCog } from "lucide-react";
+import { useState } from "react";
+import { mockCurrentUser, setMockCurrentUser } from "@/data/mockData";
 import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
+import { toast } from "sonner";
 
 export const Header = () => {
-  const [session, setSession] = useState<Session | null>(null);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const navigate = useNavigate();
 
-  useEffect(() => {
-    supabase.auth.getSession().then(({ data: { session } }) => {
-      setSession(session);
-    });
-
-    const {
-      data: { subscription },
-    } = supabase.auth.onAuthStateChange((_event, session) => {
-      setSession(session);
-    });
-
-    return () => subscription.unsubscribe();
-  }, []);
-
-  const handleLogout = async () => {
-    await supabase.auth.signOut();
+  const handleLogout = () => {
+    setMockCurrentUser(null);
+    toast.success("Logout realizado com sucesso!");
     navigate("/");
   };
 
@@ -47,11 +32,16 @@ export const Header = () => {
             <Button variant="ghost">Catálogo</Button>
           </Link>
           
-          {session ? (
+          {mockCurrentUser ? (
             <>
               <Link to="/my-books">
                 <Button variant="ghost">Meus Livros</Button>
               </Link>
+              {mockCurrentUser.is_admin && (
+                <Link to="/admin">
+                  <Button variant="ghost">Admin</Button>
+                </Link>
+              )}
               <Link to="/profile">
                 <Button variant="ghost">
                   <UserCog className="h-4 w-4 mr-2" />
@@ -85,13 +75,20 @@ export const Header = () => {
                 </Button>
               </Link>
               
-              {session ? (
+              {mockCurrentUser ? (
                 <>
                   <Link to="/my-books" onClick={() => setMobileMenuOpen(false)}>
                     <Button variant="ghost" className="w-full justify-start">
                       Meus Livros
                     </Button>
                   </Link>
+                  {mockCurrentUser.is_admin && (
+                    <Link to="/admin" onClick={() => setMobileMenuOpen(false)}>
+                      <Button variant="ghost" className="w-full justify-start">
+                        Admin
+                      </Button>
+                    </Link>
+                  )}
                   <Link to="/profile" onClick={() => setMobileMenuOpen(false)}>
                     <Button variant="ghost" className="w-full justify-start">
                       <UserCog className="h-4 w-4 mr-2" />

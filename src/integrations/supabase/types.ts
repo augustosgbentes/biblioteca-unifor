@@ -101,7 +101,6 @@ export type Database = {
           id: string
           rented_at: string
           returned_at: string | null
-          status: Database["public"]["Enums"]["rental_status"]
           user_id: string
         }
         Insert: {
@@ -109,7 +108,6 @@ export type Database = {
           id?: string
           rented_at?: string
           returned_at?: string | null
-          status?: Database["public"]["Enums"]["rental_status"]
           user_id: string
         }
         Update: {
@@ -117,7 +115,6 @@ export type Database = {
           id?: string
           rented_at?: string
           returned_at?: string | null
-          status?: Database["public"]["Enums"]["rental_status"]
           user_id?: string
         }
         Relationships: [
@@ -204,7 +201,6 @@ export type Database = {
     }
     Enums: {
       app_role: "admin" | "user"
-      rental_status: "pending" | "active" | "return_pending" | "returned"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -333,7 +329,6 @@ export const Constants = {
   public: {
     Enums: {
       app_role: ["admin", "user"],
-      rental_status: ["pending", "active", "return_pending", "returned"],
     },
   },
 } as const

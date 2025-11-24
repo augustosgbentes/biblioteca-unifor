@@ -50,7 +50,6 @@ const MyBooks = () => {
         .from("rentals")
         .select("*, books(*)")
         .eq("user_id", session.user.id)
-        .in("status", ["active", "return_pending", "returned"])
         .order("rented_at", { ascending: false });
 
       if (error) throw error;
@@ -63,17 +62,17 @@ const MyBooks = () => {
     mutationFn: async (rentalId: string) => {
       const { error } = await supabase
         .from("rentals")
-        .update({ status: "return_pending" })
+        .update({ returned_at: new Date().toISOString() })
         .eq("id", rentalId);
 
       if (error) throw error;
     },
     onSuccess: () => {
-      toast.success("Solicitação de devolução enviada! Aguarde a confirmação do administrador.");
+      toast.success("Livro devolvido com sucesso!");
       queryClient.invalidateQueries({ queryKey: ["my-rentals"] });
     },
     onError: () => {
-      toast.error("Erro ao solicitar devolução. Tente novamente.");
+      toast.error("Erro ao devolver livro. Tente novamente.");
     },
   });
 
@@ -87,27 +86,26 @@ const MyBooks = () => {
       
       if (!matchesSearch) return false;
 
-      const isReturned = rental.status === "returned";
+      const isReturned = !!rental.returned_at;
       const daysRented = differenceInDays(now, new Date(rental.rented_at));
       const daysUntilDue = 14 - daysRented;
       const isExpiring = !isReturned && daysUntilDue <= 3 && daysUntilDue >= 0;
 
-      if (filterStatus === "active") return rental.status === "active" || rental.status === "return_pending";
+      if (filterStatus === "active") return !isReturned;
       if (filterStatus === "returned") return isReturned;
       if (filterStatus === "expiring") return isExpiring;
       
       return true;
     });
 
-    const active = filtered.filter((rental) => rental.status === "active" || rental.status === "return_pending");
-    const returned = filtered.filter((rental) => rental.status === "returned");
+    const active = filtered.filter((rental) => !rental.returned_at);
+    const returned = filtered.filter((rental) => !!rental.returned_at);
 
     return { active, returned };
   }, [rentals, searchQuery, filterStatus]);
 
   const getRentalStatus = (rental: any) => {
-    if (rental.status === "returned") return null;
-    if (rental.status === "return_pending") return { type: "return_pending" };
+    if (rental.returned_at) return null;
     
     const now = new Date();
     const daysRented = differenceInDays(now, new Date(rental.rented_at));
@@ -128,15 +126,6 @@ const MyBooks = () => {
     return (
       <Card key={rental.id} className="shadow-book">
         <CardContent className="p-6">
-          {status && status.type === "return_pending" && (
-            <Alert className="mb-4 border-blue-500 bg-blue-50 dark:bg-blue-950/30">
-              <AlertCircle className="h-4 w-4 text-blue-600 dark:text-blue-500" />
-              <AlertDescription className="text-blue-800 dark:text-blue-300">
-                Devolução pendente. Aguardando confirmação do administrador.
-              </AlertDescription>
-            </Alert>
-          )}
-          
           {status && status.type === "expiring" && (
             <Alert className="mb-4 border-yellow-500 bg-yellow-50 dark:bg-yellow-950/30">
               <AlertCircle className="h-4 w-4 text-yellow-600 dark:text-yellow-500" />
@@ -178,7 +167,7 @@ const MyBooks = () => {
               <p className="text-sm text-muted-foreground">
                 Alugado em: {new Date(rental.rented_at).toLocaleDateString("pt-BR")}
               </p>
-              {rental.status === "returned" && rental.returned_at && (
+              {rental.returned_at && (
                 <p className="text-sm text-muted-foreground">
                   Devolvido em: {new Date(rental.returned_at).toLocaleDateString("pt-BR")}
                 </p>
@@ -190,18 +179,13 @@ const MyBooks = () => {
               )}
             </div>
 
-            {rental.status === "active" && (
+            {!rental.returned_at && (
               <Button
                 variant="outline"
                 onClick={() => returnMutation.mutate(rental.id)}
                 disabled={returnMutation.isPending}
               >
-                Solicitar Devolução
-              </Button>
-            )}
-            {rental.status === "return_pending" && (
-              <Button variant="outline" disabled>
-                Aguardando Confirmação
+                Devolver
               </Button>
             )}
           </div>

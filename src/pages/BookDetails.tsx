@@ -62,7 +62,6 @@ const BookDetails = () => {
           )
         `)
         .eq("book_id", id)
-        .eq("approved", true)
         .order("created_at", { ascending: false });
       if (error) throw error;
       return data;
@@ -92,23 +91,22 @@ const BookDetails = () => {
         .select("id")
         .eq("book_id", id)
         .eq("user_id", session.user.id)
-        .in("status", ["pending", "active", "return_pending"])
+        .is("returned_at", null)
         .maybeSingle();
 
       if (existingRental) {
-        throw new Error("Você já possui um aluguel ativo ou pendente deste livro.");
+        throw new Error("Você já possui este livro alugado.");
       }
 
       const { error } = await supabase.from("rentals").insert({
         book_id: id,
         user_id: session.user.id,
-        status: "pending",
       });
 
       if (error) throw error;
     },
     onSuccess: () => {
-      toast.success("Solicitação de aluguel enviada! Aguarde a aprovação do administrador.");
+      toast.success("Livro alugado com sucesso!");
       setShowRentalDialog(false);
       queryClient.invalidateQueries({ queryKey: ["book", id] });
     },
@@ -152,7 +150,7 @@ const BookDetails = () => {
       if (error) throw error;
     },
     onSuccess: () => {
-      toast.success("Avaliação enviada! Ela será exibida após aprovação do administrador.");
+      toast.success("Avaliação enviada com sucesso!");
       setRating(0);
       setComment("");
       queryClient.invalidateQueries({ queryKey: ["reviews", id] });
@@ -233,13 +231,7 @@ const BookDetails = () => {
             
             <Button
               size="lg"
-              onClick={() => {
-                if (!session) {
-                  navigate("/auth");
-                } else {
-                  setShowRentalDialog(true);
-                }
-              }}
+              onClick={() => setShowRentalDialog(true)}
               disabled={!book.available}
               className="w-full md:w-auto"
             >

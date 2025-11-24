@@ -231,7 +231,13 @@ const BookDetails = () => {
             
             <Button
               size="lg"
-              onClick={() => setShowRentalDialog(true)}
+              onClick={() => {
+                if (!session) {
+                  navigate("/auth");
+                  return;
+                }
+                setShowRentalDialog(true);
+              }}
               disabled={!book.available}
               className="w-full md:w-auto"
             >

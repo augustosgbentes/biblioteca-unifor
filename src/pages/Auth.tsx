@@ -6,22 +6,10 @@ import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { supabase } from "@/integrations/supabase/client";
 import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
-import { z } from "zod";
 import Footer from "@/components/Footer";
-
-const authSchema = z.object({
-  email: z.string().trim().email({ message: "Email inválido" }).max(255),
-  password: z.string().min(6, { message: "A senha deve ter no mínimo 6 caracteres" }).max(100),
-});
-
-const signUpSchema = authSchema.extend({
-  name: z.string().trim().min(3, { message: "Nome deve ter no mínimo 3 caracteres" }).max(100),
-  enrollment: z.string().trim().min(1, { message: "Matrícula é obrigatória" }).max(50),
-  course: z.string().min(1, { message: "Selecione um curso" }),
-});
+import { setMockCurrentUser, mockUsers } from "@/data/mockData";
 
 const courses = [
   "Administração",
@@ -42,89 +30,46 @@ const Auth = () => {
   const [name, setName] = useState("");
   const [enrollment, setEnrollment] = useState("");
   const [course, setCourse] = useState("");
-  const [loading, setLoading] = useState(false);
   const navigate = useNavigate();
 
-  const handleSignUp = async (e: React.FormEvent) => {
+  const handleSignUp = (e: React.FormEvent) => {
     e.preventDefault();
     
-    try {
-      signUpSchema.parse({ email, password, name, enrollment, course });
-      setLoading(true);
-
-      const redirectUrl = `${window.location.origin}/`;
-      const { data: authData, error: authError } = await supabase.auth.signUp({
-        email,
-        password,
-        options: {
-          emailRedirectTo: redirectUrl,
-        },
-      });
-
-      if (authError) {
-        if (authError.message.includes("already registered")) {
-          toast.error("Este email já está cadastrado. Tente fazer login.");
-        } else {
-          toast.error(authError.message);
-        }
-        return;
-      }
-
-      if (authData.user) {
-        const { error: profileError } = await supabase
-          .from("profiles")
-          .insert({
-            user_id: authData.user.id,
-            name,
-            email,
-            enrollment,
-            course,
-          });
-
-        if (profileError) {
-          toast.error("Erro ao criar perfil: " + profileError.message);
-        } else {
-          toast.success("Conta criada com sucesso! Você já pode fazer login.");
-          setEmail("");
-          setPassword("");
-          setName("");
-          setEnrollment("");
-          setCourse("");
-        }
-      }
-    } catch (error) {
-      if (error instanceof z.ZodError) {
-        toast.error(error.errors[0].message);
-      }
-    } finally {
-      setLoading(false);
+    if (!name || !email || !enrollment || !course || !password) {
+      toast.error("Por favor, preencha todos os campos");
+      return;
     }
+
+    if (password.length < 6) {
+      toast.error("A senha deve ter no mínimo 6 caracteres");
+      return;
+    }
+
+    // Simular criação de conta
+    toast.success("Conta criada com sucesso! Você já pode fazer login.");
+    setEmail("");
+    setPassword("");
+    setName("");
+    setEnrollment("");
+    setCourse("");
   };
 
-  const handleSignIn = async (e: React.FormEvent) => {
+  const handleSignIn = (e: React.FormEvent) => {
     e.preventDefault();
     
-    try {
-      authSchema.parse({ email, password });
-      setLoading(true);
+    if (!email || !password) {
+      toast.error("Por favor, preencha todos os campos");
+      return;
+    }
 
-      const { error } = await supabase.auth.signInWithPassword({
-        email,
-        password,
-      });
-
-      if (error) {
-        toast.error("Email ou senha incorretos");
-      } else {
-        toast.success("Login realizado com sucesso!");
-        navigate("/catalog");
-      }
-    } catch (error) {
-      if (error instanceof z.ZodError) {
-        toast.error(error.errors[0].message);
-      }
-    } finally {
-      setLoading(false);
+    // Simular login
+    const user = mockUsers.find(u => u.email === email);
+    if (user) {
+      setMockCurrentUser(user);
+      toast.success("Login realizado com sucesso!");
+      navigate("/catalog");
+    } else {
+      toast.error("Email ou senha incorretos");
     }
   };
 
@@ -156,8 +101,10 @@ const Auth = () => {
                       value={email}
                       onChange={(e) => setEmail(e.target.value)}
                       required
-                      maxLength={255}
                     />
+                    <p className="text-xs text-muted-foreground">
+                      Use: joao@example.com ou admin@example.com
+                    </p>
                   </div>
                   <div className="space-y-2">
                     <Label htmlFor="signin-password">Senha</Label>
@@ -167,12 +114,13 @@ const Auth = () => {
                       value={password}
                       onChange={(e) => setPassword(e.target.value)}
                       required
-                      minLength={6}
-                      maxLength={100}
                     />
+                    <p className="text-xs text-muted-foreground">
+                      Qualquer senha funciona (min. 6 caracteres)
+                    </p>
                   </div>
-                  <Button type="submit" className="w-full" disabled={loading}>
-                    {loading ? "Entrando..." : "Entrar"}
+                  <Button type="submit" className="w-full">
+                    Entrar
                   </Button>
                 </form>
               </TabsContent>
@@ -188,7 +136,6 @@ const Auth = () => {
                       value={name}
                       onChange={(e) => setName(e.target.value)}
                       required
-                      maxLength={100}
                     />
                   </div>
                   <div className="space-y-2">
@@ -200,7 +147,6 @@ const Auth = () => {
                       value={email}
                       onChange={(e) => setEmail(e.target.value)}
                       required
-                      maxLength={255}
                     />
                   </div>
                   <div className="space-y-2">
@@ -212,7 +158,6 @@ const Auth = () => {
                       value={enrollment}
                       onChange={(e) => setEnrollment(e.target.value)}
                       required
-                      maxLength={50}
                     />
                   </div>
                   <div className="space-y-2">
@@ -239,12 +184,10 @@ const Auth = () => {
                       value={password}
                       onChange={(e) => setPassword(e.target.value)}
                       required
-                      minLength={6}
-                      maxLength={100}
                     />
                   </div>
-                  <Button type="submit" className="w-full" disabled={loading}>
-                    {loading ? "Criando conta..." : "Criar Conta"}
+                  <Button type="submit" className="w-full">
+                    Criar Conta
                   </Button>
                 </form>
               </TabsContent>

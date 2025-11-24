@@ -1,13 +1,12 @@
 import { Header } from "@/components/Header";
 import { Input } from "@/components/ui/input";
 import { Search, SlidersHorizontal } from "lucide-react";
-import { useState } from "react";
+import { useState, useMemo } from "react";
 import { BookCard } from "@/components/BookCard";
-import { useQuery } from "@tanstack/react-query";
-import { supabase } from "@/integrations/supabase/client";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Button } from "@/components/ui/button";
 import Footer from "@/components/Footer";
+import { mockBooks } from "@/data/mockData";
 
 const Catalog = () => {
   const [searchQuery, setSearchQuery] = useState("");
@@ -15,51 +14,6 @@ const Catalog = () => {
   const [selectedGenre, setSelectedGenre] = useState<string>("all");
   const [sortBy, setSortBy] = useState<string>("title");
   const [showFilters, setShowFilters] = useState(false);
-
-  const { data: books, isLoading } = useQuery({
-    queryKey: ["books", searchQuery, selectedCourse, selectedGenre, sortBy],
-    queryFn: async () => {
-      let query = supabase
-        .from("books")
-        .select(`
-          *,
-          reviews(rating)
-        `);
-
-      if (searchQuery) {
-        query = query.or(`title.ilike.%${searchQuery}%,author.ilike.%${searchQuery}%,genre.ilike.%${searchQuery}%`);
-      }
-
-      if (selectedCourse !== "all") {
-        query = query.eq("course", selectedCourse);
-      }
-
-      if (selectedGenre !== "all") {
-        query = query.eq("genre", selectedGenre);
-      }
-
-      const { data, error } = await query;
-      if (error) throw error;
-
-      // Calculate average rating for each book
-      let booksWithRating = data?.map(book => {
-        const reviews = book.reviews as { rating: number }[];
-        const avgRating = reviews.length > 0
-          ? reviews.reduce((sum, r) => sum + r.rating, 0) / reviews.length
-          : 0;
-        return { ...book, avgRating };
-      }) || [];
-
-      // Sort books
-      if (sortBy === "rating") {
-        booksWithRating = booksWithRating.sort((a, b) => b.avgRating - a.avgRating);
-      } else if (sortBy === "title") {
-        booksWithRating = booksWithRating.sort((a, b) => a.title.localeCompare(b.title));
-      }
-
-      return booksWithRating;
-    },
-  });
 
   const courses = [
     "Administração",
@@ -83,6 +37,37 @@ const Catalog = () => {
     "Terror",
     "Aventura",
   ];
+
+  const filteredBooks = useMemo(() => {
+    let filtered = [...mockBooks];
+
+    // Filtro de busca
+    if (searchQuery) {
+      filtered = filtered.filter(
+        (book) =>
+          book.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
+          book.author.toLowerCase().includes(searchQuery.toLowerCase()) ||
+          book.genre.toLowerCase().includes(searchQuery.toLowerCase())
+      );
+    }
+
+    // Filtro de curso
+    if (selectedCourse !== "all") {
+      filtered = filtered.filter((book) => book.course === selectedCourse);
+    }
+
+    // Filtro de gênero
+    if (selectedGenre !== "all") {
+      filtered = filtered.filter((book) => book.genre === selectedGenre);
+    }
+
+    // Ordenação
+    if (sortBy === "title") {
+      filtered.sort((a, b) => a.title.localeCompare(b.title));
+    }
+
+    return filtered;
+  }, [searchQuery, selectedCourse, selectedGenre, sortBy]);
 
   return (
     <div className="min-h-screen bg-gradient-subtle flex flex-col">
@@ -114,7 +99,7 @@ const Catalog = () => {
             </Button>
           </div>
 
-          {/* Filters - Always visible on desktop, toggleable on mobile */}
+          {/* Filters */}
           <div className={`grid grid-cols-1 md:grid-cols-3 gap-4 ${showFilters ? 'block' : 'hidden md:grid'}`}>
             <div className="space-y-2">
               <label className="text-sm font-medium">Curso</label>
@@ -165,13 +150,9 @@ const Catalog = () => {
           </div>
         </div>
 
-        {isLoading ? (
-          <div className="text-center py-12">
-            <p className="text-muted-foreground">Carregando livros...</p>
-          </div>
-        ) : books && books.length > 0 ? (
+        {filteredBooks.length > 0 ? (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
-            {books.map((book) => (
+            {filteredBooks.map((book) => (
               <BookCard key={book.id} book={book} />
             ))}
           </div>

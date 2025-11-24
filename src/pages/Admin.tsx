@@ -1,60 +1,22 @@
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
 import { useNavigate } from "react-router-dom";
-import { supabase } from "@/integrations/supabase/client";
 import { Header } from "@/components/Header";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import BookForm from "@/components/admin/BookForm";
-import BookList from "@/components/admin/BookList";
-import ReviewList from "@/components/admin/ReviewList";
-import RentalList from "@/components/admin/RentalList";
-import { Loader2 } from "lucide-react";
+import { Card, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import Footer from "@/components/Footer";
+import { mockCurrentUser } from "@/data/mockData";
 
 const Admin = () => {
   const navigate = useNavigate();
-  const [isAdmin, setIsAdmin] = useState<boolean | null>(null);
-  const [user, setUser] = useState<any>(null);
 
   useEffect(() => {
-    checkAdminAccess();
-  }, []);
-
-  const checkAdminAccess = async () => {
-    const { data: { session } } = await supabase.auth.getSession();
-    
-    if (!session) {
+    if (!mockCurrentUser) {
       navigate("/auth");
-      return;
+    } else if (!mockCurrentUser.is_admin) {
+      navigate("/");
     }
+  }, [navigate]);
 
-    setUser(session.user);
-
-    // Check if user has admin role
-    const { data: roles } = await supabase
-      .from("user_roles")
-      .select("role")
-      .eq("user_id", session.user.id)
-      .eq("role", "admin")
-      .maybeSingle();
-
-    if (!roles) {
-      setIsAdmin(false);
-      return;
-    }
-
-    setIsAdmin(true);
-  };
-
-  if (isAdmin === null) {
-    return (
-      <div className="min-h-screen flex items-center justify-center">
-        <Loader2 className="h-8 w-8 animate-spin text-primary" />
-      </div>
-    );
-  }
-
-  if (isAdmin === false) {
+  if (!mockCurrentUser?.is_admin) {
     return (
       <div className="min-h-screen">
         <Header />
@@ -78,67 +40,15 @@ const Admin = () => {
       <main className="container mx-auto px-4 py-8 flex-1">
         <h1 className="text-3xl font-bold mb-8">Área Administrativa</h1>
         
-        <Tabs defaultValue="books" className="w-full">
-          <TabsList className="grid w-full grid-cols-3 max-w-3xl">
-            <TabsTrigger value="books">Livros</TabsTrigger>
-            <TabsTrigger value="rentals">Aluguéis</TabsTrigger>
-            <TabsTrigger value="reviews">Avaliações</TabsTrigger>
-          </TabsList>
-          
-          <TabsContent value="books" className="space-y-6">
-            <Card>
-              <CardHeader>
-                <CardTitle>Cadastrar Novo Livro</CardTitle>
-                <CardDescription>
-                  Adicione um novo livro ao catálogo
-                </CardDescription>
-              </CardHeader>
-              <CardContent>
-                <BookForm />
-              </CardContent>
-            </Card>
-            
-            <Card>
-              <CardHeader>
-                <CardTitle>Livros Cadastrados</CardTitle>
-                <CardDescription>
-                  Edite ou remova livros do catálogo
-                </CardDescription>
-              </CardHeader>
-              <CardContent>
-                <BookList />
-              </CardContent>
-            </Card>
-          </TabsContent>
-          
-          <TabsContent value="rentals">
-            <Card>
-              <CardHeader>
-                <CardTitle>Livros Alugados</CardTitle>
-                <CardDescription>
-                  Visualize todos os livros que foram alugados e seus prazos de devolução
-                </CardDescription>
-              </CardHeader>
-              <CardContent>
-                <RentalList />
-              </CardContent>
-            </Card>
-          </TabsContent>
-          
-          <TabsContent value="reviews">
-            <Card>
-              <CardHeader>
-                <CardTitle>Gerenciar Avaliações</CardTitle>
-                <CardDescription>
-                  Aprove ou remova avaliações dos livros. Apenas avaliações aprovadas serão visíveis para os usuários.
-                </CardDescription>
-              </CardHeader>
-              <CardContent>
-                <ReviewList />
-              </CardContent>
-            </Card>
-          </TabsContent>
-        </Tabs>
+        <Card>
+          <CardHeader>
+            <CardTitle>Painel Administrativo</CardTitle>
+            <CardDescription>
+              Esta é uma versão simplificada sem backend. 
+              Para funcionalidades completas de admin, seria necessário implementar com um backend real.
+            </CardDescription>
+          </CardHeader>
+        </Card>
       </main>
       <Footer />
     </div>

@@ -2,16 +2,7 @@ import { Card, CardContent, CardFooter } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Star } from "lucide-react";
 import { Link } from "react-router-dom";
-
-interface Book {
-  id: string;
-  title: string;
-  author: string;
-  genre: string;
-  cover_url: string | null;
-  description: string | null;
-  available: boolean;
-}
+import { Book } from "@/data/mockData";
 
 interface BookCardProps {
   book: Book;

@@ -62,6 +62,7 @@ const BookDetails = () => {
           )
         `)
         .eq("book_id", id)
+        .or(`approved.eq.true,user_id.eq.${session?.user.id || 'null'}`)
         .order("created_at", { ascending: false });
       if (error) throw error;
       return data;
@@ -101,12 +102,13 @@ const BookDetails = () => {
       const { error } = await supabase.from("rentals").insert({
         book_id: id,
         user_id: session.user.id,
+        status: "pending",
       });
 
       if (error) throw error;
     },
     onSuccess: () => {
-      toast.success("Livro alugado com sucesso!");
+      toast.success("Solicitação de aluguel enviada para aprovação!");
       setShowRentalDialog(false);
       queryClient.invalidateQueries({ queryKey: ["book", id] });
     },
@@ -145,12 +147,13 @@ const BookDetails = () => {
         user_id: session.user.id,
         rating,
         comment: comment.trim(),
+        approved: false,
       });
 
       if (error) throw error;
     },
     onSuccess: () => {
-      toast.success("Avaliação enviada com sucesso!");
+      toast.success("Avaliação enviada para aprovação!");
       setRating(0);
       setComment("");
       queryClient.invalidateQueries({ queryKey: ["reviews", id] });

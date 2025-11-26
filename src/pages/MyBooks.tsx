@@ -50,7 +50,7 @@ const MyBooks = () => {
         .from("rentals")
         .select("*, books(*)")
         .eq("user_id", session.user.id)
-        .in("status", ["active", "returned"])
+        .in("status", ["pending", "active", "returned", "rejected"])
         .order("rented_at", { ascending: false });
 
       if (error) throw error;
@@ -78,7 +78,7 @@ const MyBooks = () => {
   });
 
   const filteredRentals = useMemo(() => {
-    if (!rentals) return { active: [], returned: [] };
+    if (!rentals) return { pending: [], active: [], returned: [] };
 
     const now = new Date();
     const filtered = rentals.filter((rental) => {
@@ -87,22 +87,24 @@ const MyBooks = () => {
       
       if (!matchesSearch) return false;
 
-      const isReturned = !!rental.returned_at;
+      const isReturned = !!rental.returned_at || rental.status === "rejected";
+      const isPending = rental.status === "pending";
       const daysRented = differenceInDays(now, new Date(rental.rented_at));
       const daysUntilDue = 14 - daysRented;
-      const isExpiring = !isReturned && daysUntilDue <= 3 && daysUntilDue >= 0;
+      const isExpiring = !isReturned && !isPending && daysUntilDue <= 3 && daysUntilDue >= 0;
 
-      if (filterStatus === "active") return !isReturned;
+      if (filterStatus === "active") return rental.status === "active";
       if (filterStatus === "returned") return isReturned;
       if (filterStatus === "expiring") return isExpiring;
       
       return true;
     });
 
-    const active = filtered.filter((rental) => !rental.returned_at);
-    const returned = filtered.filter((rental) => !!rental.returned_at);
+    const pending = filtered.filter((rental) => rental.status === "pending");
+    const active = filtered.filter((rental) => rental.status === "active" && !rental.returned_at);
+    const returned = filtered.filter((rental) => !!rental.returned_at || rental.status === "rejected");
 
-    return { active, returned };
+    return { pending, active, returned };
   }, [rentals, searchQuery, filterStatus]);
 
   const getRentalStatus = (rental: any) => {
@@ -121,12 +123,21 @@ const MyBooks = () => {
     return { type: "ok", days: daysUntilDue };
   };
 
-  const renderRentalCard = (rental: any) => {
+  const renderRentalCard = (rental: any, showRejectedMessage = false) => {
     const status = getRentalStatus(rental);
     
     return (
       <Card key={rental.id} className="shadow-book">
         <CardContent className="p-6">
+          {rental.status === "rejected" && (
+            <Alert className="mb-4 border-red-500 bg-red-50 dark:bg-red-950/30">
+              <AlertCircle className="h-4 w-4 text-red-600 dark:text-red-500" />
+              <AlertDescription className="text-red-800 dark:text-red-300">
+                Aluguel reprovado pelo administrador.
+              </AlertDescription>
+            </Alert>
+          )}
+          
           {status && status.type === "expiring" && (
             <Alert className="mb-4 border-yellow-500 bg-yellow-50 dark:bg-yellow-950/30">
               <AlertCircle className="h-4 w-4 text-yellow-600 dark:text-yellow-500" />
@@ -166,7 +177,7 @@ const MyBooks = () => {
               <h3 className="text-xl font-semibold mb-1">{rental.books?.title}</h3>
               <p className="text-muted-foreground mb-2">{rental.books?.author}</p>
               <p className="text-sm text-muted-foreground">
-                Alugado em: {new Date(rental.rented_at).toLocaleDateString("pt-BR")}
+                Solicitado em: {new Date(rental.rented_at).toLocaleDateString("pt-BR")}
               </p>
               {rental.returned_at && (
                 <p className="text-sm text-muted-foreground">
@@ -180,7 +191,7 @@ const MyBooks = () => {
               )}
             </div>
 
-            {!rental.returned_at && (
+            {rental.status === "active" && !rental.returned_at && (
               <Button
                 variant="outline"
                 onClick={() => returnMutation.mutate(rental.id)}
@@ -239,11 +250,20 @@ const MyBooks = () => {
               </Select>
             </div>
 
+            {filteredRentals.pending.length > 0 && (
+              <div className="mb-8">
+                <h2 className="text-2xl font-semibold mb-4">Aguardando Confirmação</h2>
+                <div className="grid gap-6">
+                  {filteredRentals.pending.map((rental) => renderRentalCard(rental))}
+                </div>
+              </div>
+            )}
+
             {filteredRentals.active.length > 0 && (
               <div className="mb-8">
                 <h2 className="text-2xl font-semibold mb-4">Livros Ativos</h2>
                 <div className="grid gap-6">
-                  {filteredRentals.active.map(renderRentalCard)}
+                  {filteredRentals.active.map((rental) => renderRentalCard(rental))}
                 </div>
               </div>
             )}
@@ -252,12 +272,12 @@ const MyBooks = () => {
               <div>
                 <h2 className="text-2xl font-semibold mb-4">Livros Devolvidos</h2>
                 <div className="grid gap-6">
-                  {filteredRentals.returned.map(renderRentalCard)}
+                  {filteredRentals.returned.map((rental) => renderRentalCard(rental, true))}
                 </div>
               </div>
             )}
 
-            {filteredRentals.active.length === 0 && filteredRentals.returned.length === 0 && (
+            {filteredRentals.pending.length === 0 && filteredRentals.active.length === 0 && filteredRentals.returned.length === 0 && (
               <div className="text-center py-12">
                 <p className="text-muted-foreground">Nenhum livro encontrado com os filtros aplicados.</p>
               </div>

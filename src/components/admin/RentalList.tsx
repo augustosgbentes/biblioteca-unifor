@@ -1,6 +1,6 @@
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient, useMutation } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
-import { Loader2 } from "lucide-react";
+import { Loader2, CheckCircle, XCircle } from "lucide-react";
 import { format, addDays } from "date-fns";
 import { ptBR } from "date-fns/locale";
 import {
@@ -11,8 +11,14 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { Button } from "@/components/ui/button";
+import { useToast } from "@/hooks/use-toast";
+import { Badge } from "@/components/ui/badge";
 
 const RentalList = () => {
+  const { toast } = useToast();
+  const queryClient = useQueryClient();
+
   const { data: rentals, isLoading } = useQuery({
     queryKey: ["admin-rentals"],
     queryFn: async () => {
@@ -22,6 +28,7 @@ const RentalList = () => {
           id,
           rented_at,
           returned_at,
+          status,
           books:book_id (
             title
           ),
@@ -34,6 +41,56 @@ const RentalList = () => {
 
       if (error) throw error;
       return data;
+    },
+  });
+
+  const approveMutation = useMutation({
+    mutationFn: async (rentalId: string) => {
+      const { error } = await supabase
+        .from("rentals")
+        .update({ status: "active" })
+        .eq("id", rentalId);
+
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      toast({
+        title: "Aluguel aprovado!",
+        description: "O aluguel foi aprovado com sucesso.",
+      });
+      queryClient.invalidateQueries({ queryKey: ["admin-rentals"] });
+    },
+    onError: (error: any) => {
+      toast({
+        title: "Erro",
+        description: error.message,
+        variant: "destructive",
+      });
+    },
+  });
+
+  const rejectMutation = useMutation({
+    mutationFn: async (rentalId: string) => {
+      const { error } = await supabase
+        .from("rentals")
+        .delete()
+        .eq("id", rentalId);
+
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      toast({
+        title: "Aluguel rejeitado!",
+        description: "O aluguel foi rejeitado e removido.",
+      });
+      queryClient.invalidateQueries({ queryKey: ["admin-rentals"] });
+    },
+    onError: (error: any) => {
+      toast({
+        title: "Erro",
+        description: error.message,
+        variant: "destructive",
+      });
     },
   });
 
@@ -64,12 +121,15 @@ const RentalList = () => {
             <TableHead>Data de Aluguel</TableHead>
             <TableHead>Prazo de Devolução</TableHead>
             <TableHead>Status</TableHead>
+            <TableHead>Ações</TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>
           {rentals.map((rental: any) => {
             const dueDate = addDays(new Date(rental.rented_at), 14);
             const isReturned = rental.returned_at !== null;
+            const isPending = rental.status === "pending";
+            const isActive = rental.status === "active";
             
             return (
               <TableRow key={rental.id}>
@@ -85,10 +145,44 @@ const RentalList = () => {
                   {format(dueDate, "dd/MM/yyyy", { locale: ptBR })}
                 </TableCell>
                 <TableCell>
-                  {isReturned ? (
-                    <span className="text-muted-foreground">Devolvido</span>
-                  ) : (
-                    <span className="text-primary font-medium">Ativo</span>
+                  {isPending && (
+                    <Badge variant="outline" className="bg-yellow-50 text-yellow-700 border-yellow-300">
+                      Pendente
+                    </Badge>
+                  )}
+                  {isActive && !isReturned && (
+                    <Badge variant="outline" className="bg-blue-50 text-blue-700 border-blue-300">
+                      Ativo
+                    </Badge>
+                  )}
+                  {isReturned && (
+                    <Badge variant="outline" className="bg-gray-50 text-gray-700 border-gray-300">
+                      Devolvido
+                    </Badge>
+                  )}
+                </TableCell>
+                <TableCell>
+                  {isPending && (
+                    <div className="flex gap-2">
+                      <Button
+                        variant="outline"
+                        size="icon"
+                        onClick={() => approveMutation.mutate(rental.id)}
+                        disabled={approveMutation.isPending || rejectMutation.isPending}
+                        className="text-green-600 hover:text-green-700"
+                      >
+                        <CheckCircle className="h-4 w-4" />
+                      </Button>
+                      <Button
+                        variant="outline"
+                        size="icon"
+                        onClick={() => rejectMutation.mutate(rental.id)}
+                        disabled={approveMutation.isPending || rejectMutation.isPending}
+                        className="text-red-600 hover:text-red-700"
+                      >
+                        <XCircle className="h-4 w-4" />
+                      </Button>
+                    </div>
                   )}
                 </TableCell>
               </TableRow>

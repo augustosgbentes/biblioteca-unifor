@@ -34,7 +34,8 @@ const RentalList = () => {
           ),
           profiles:user_id (
             name,
-            enrollment
+            enrollment,
+            course
           )
         `)
         .order("rented_at", { ascending: false });
@@ -116,8 +117,8 @@ const RentalList = () => {
         <TableHeader>
           <TableRow>
             <TableHead>Livro</TableHead>
-            <TableHead>Usuário</TableHead>
-            <TableHead>Matrícula</TableHead>
+            <TableHead>Informações do Usuário</TableHead>
+            <TableHead>Solicitação</TableHead>
             <TableHead>Data de Aluguel</TableHead>
             <TableHead>Prazo de Devolução</TableHead>
             <TableHead>Status</TableHead>
@@ -136,8 +137,12 @@ const RentalList = () => {
                 <TableCell className="font-medium">
                   {rental.books?.title || "N/A"}
                 </TableCell>
-                <TableCell>{rental.profiles?.name || "N/A"}</TableCell>
-                <TableCell>{rental.profiles?.enrollment || "N/A"}</TableCell>
+                <TableCell>
+                  {rental.profiles?.name || "N/A"}, {rental.profiles?.enrollment || "N/A"}, {rental.profiles?.course || "N/A"}
+                </TableCell>
+                <TableCell>
+                  Aluguel Livro: '{rental.books?.title || "N/A"}'
+                </TableCell>
                 <TableCell>
                   {format(new Date(rental.rented_at), "dd/MM/yyyy", { locale: ptBR })}
                 </TableCell>

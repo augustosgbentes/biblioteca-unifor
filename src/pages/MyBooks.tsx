@@ -50,6 +50,7 @@ const MyBooks = () => {
         .from("rentals")
         .select("*, books(*)")
         .eq("user_id", session.user.id)
+        .in("status", ["active", "returned"])
         .order("rented_at", { ascending: false });
 
       if (error) throw error;

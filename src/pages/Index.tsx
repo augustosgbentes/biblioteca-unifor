@@ -6,16 +6,12 @@ import { useState, useEffect } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { Session } from "@supabase/supabase-js";
 import Footer from "@/components/Footer";
-import useEmblaCarousel from "embla-carousel-react";
-import Autoplay from "embla-carousel-autoplay";
 import heroMulher from "@/assets/hero-mulher-biblioteca.png";
 import heroHomem from "@/assets/hero-homem-biblioteca.png";
 
 const Index = () => {
   const [session, setSession] = useState<Session | null>(null);
-  const [emblaRef] = useEmblaCarousel({ loop: true }, [
-    Autoplay({ delay: 4000, stopOnInteraction: false }),
-  ]);
+  const [currentImageIndex, setCurrentImageIndex] = useState(0);
 
   const heroImages = [heroMulher, heroHomem];
 
@@ -33,6 +29,14 @@ const Index = () => {
     return () => subscription.unsubscribe();
   }, []);
 
+  useEffect(() => {
+    const interval = setInterval(() => {
+      setCurrentImageIndex((prevIndex) => (prevIndex + 1) % heroImages.length);
+    }, 4000);
+
+    return () => clearInterval(interval);
+  }, [heroImages.length]);
+
   return (
     <div className="min-h-screen bg-gradient-subtle flex flex-col">
       <Header />
@@ -40,19 +44,22 @@ const Index = () => {
       <main className="flex-1">
         {/* Hero Section */}
         <section className="relative overflow-hidden">
-          {/* Background Carousel */}
-          <div className="absolute inset-0" ref={emblaRef}>
-            <div className="flex h-full">
-              {heroImages.map((image, index) => (
-                <div key={index} className="relative flex-[0_0_100%] min-w-0">
-                  <img
-                    src={image}
-                    alt={`Biblioteca ${index + 1}`}
-                    className="w-full h-full object-cover opacity-20"
-                  />
-                </div>
-              ))}
-            </div>
+          {/* Background Slideshow */}
+          <div className="absolute inset-0">
+            {heroImages.map((image, index) => (
+              <div
+                key={index}
+                className={`absolute inset-0 transition-opacity duration-1000 ${
+                  index === currentImageIndex ? "opacity-20" : "opacity-0"
+                }`}
+              >
+                <img
+                  src={image}
+                  alt={`Biblioteca ${index + 1}`}
+                  className="w-full h-full object-cover"
+                />
+              </div>
+            ))}
           </div>
 
           {/* Content */}

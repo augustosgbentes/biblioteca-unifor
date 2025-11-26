@@ -50,9 +50,9 @@ const BookDetails = () => {
   });
 
   const { data: reviews } = useQuery({
-    queryKey: ["reviews", id],
+    queryKey: ["reviews", id, session?.user?.id],
     queryFn: async () => {
-      const { data, error } = await supabase
+      let query = supabase
         .from("reviews")
         .select(`
           *,
@@ -61,12 +61,20 @@ const BookDetails = () => {
             avatar_url
           )
         `)
-        .eq("book_id", id)
-        .or(`approved.eq.true,user_id.eq.${session?.user.id || 'null'}`)
-        .order("created_at", { ascending: false });
+        .eq("book_id", id);
+      
+      // Show approved reviews or user's own reviews
+      if (session?.user?.id) {
+        query = query.or(`approved.eq.true,user_id.eq.${session.user.id}`);
+      } else {
+        query = query.eq("approved", true);
+      }
+      
+      const { data, error } = await query.order("created_at", { ascending: false });
       if (error) throw error;
       return data;
     },
+    enabled: !!id,
   });
 
   const rentMutation = useMutation({

@@ -6,6 +6,7 @@ import { useEffect, useState } from "react";
 import { Session } from "@supabase/supabase-js";
 import { useNavigate } from "react-router-dom";
 import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
+import logo from "@/assets/Brasao_unifor.png";
 
 export const Header = () => {
   const [session, setSession] = useState<Session | null>(null);
@@ -34,10 +35,14 @@ export const Header = () => {
   return (
     <header className="border-b border-border bg-card/50 backdrop-blur-sm sticky top-0 z-50">
       <div className="container mx-auto px-4 py-4 flex items-center justify-between">
-        <Link to="/" className="flex items-center gap-2 hover:opacity-80 transition-opacity">
-          <BookOpen className="h-7 w-7 text-primary" />
+        <Link
+          to="/"
+          className="flex items-center gap-2 hover:opacity-80 transition-opacity"
+        >
+          <img src={logo} alt="Logo" className="h-8 w-auto object-contain" />
+
           <span className="text-xl md:text-2xl font-bold bg-gradient-warm bg-clip-text text-transparent">
-            BiblioVirtual
+            Biblioteca Unifor
           </span>
         </Link>
 
@@ -46,7 +51,7 @@ export const Header = () => {
           <Link to="/catalog">
             <Button variant="ghost">Catálogo</Button>
           </Link>
-          
+
           {session ? (
             <>
               <Link to="/my-books">
@@ -84,7 +89,7 @@ export const Header = () => {
                   Catálogo
                 </Button>
               </Link>
-              
+
               {session ? (
                 <>
                   <Link to="/my-books" onClick={() => setMobileMenuOpen(false)}>
@@ -98,8 +103,8 @@ export const Header = () => {
                       Meu Perfil
                     </Button>
                   </Link>
-                  <Button 
-                    variant="ghost" 
+                  <Button
+                    variant="ghost"
                     className="w-full justify-start"
                     onClick={() => {
                       handleLogout();

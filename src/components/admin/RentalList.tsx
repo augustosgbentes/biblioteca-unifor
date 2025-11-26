@@ -89,7 +89,7 @@ const RentalList = () => {
     mutationFn: async (rentalId: string) => {
       const { error } = await supabase
         .from("rentals")
-        .delete()
+        .update({ status: "rejected" })
         .eq("id", rentalId);
 
       if (error) throw error;
@@ -97,7 +97,7 @@ const RentalList = () => {
     onSuccess: () => {
       toast({
         title: "Aluguel rejeitado!",
-        description: "O aluguel foi rejeitado e removido.",
+        description: "O aluguel foi rejeitado.",
       });
       queryClient.invalidateQueries({ queryKey: ["admin-rentals"] });
     },
@@ -146,6 +146,7 @@ const RentalList = () => {
             const isReturned = rental.returned_at !== null;
             const isPending = rental.status === "pending";
             const isActive = rental.status === "active";
+            const isRejected = rental.status === "rejected";
             
             return (
               <TableRow key={rental.id}>
@@ -178,6 +179,11 @@ const RentalList = () => {
                   {isReturned && (
                     <Badge variant="outline" className="bg-gray-50 text-gray-700 border-gray-300">
                       Devolvido
+                    </Badge>
+                  )}
+                  {isRejected && (
+                    <Badge variant="outline" className="bg-red-50 text-red-700 border-red-300">
+                      Reprovado
                     </Badge>
                   )}
                 </TableCell>

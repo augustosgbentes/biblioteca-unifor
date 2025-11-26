@@ -52,7 +52,7 @@ const BookDetails = () => {
   const { data: reviews } = useQuery({
     queryKey: ["reviews", id, session?.user?.id],
     queryFn: async () => {
-      let query = supabase
+      const { data, error } = await supabase
         .from("reviews")
         .select(`
           *,
@@ -61,16 +61,10 @@ const BookDetails = () => {
             avatar_url
           )
         `)
-        .eq("book_id", id);
+        .eq("book_id", id)
+        .eq("approved", true)
+        .order("created_at", { ascending: false });
       
-      // Show approved reviews or user's own reviews
-      if (session?.user?.id) {
-        query = query.or(`approved.eq.true,user_id.eq.${session.user.id}`);
-      } else {
-        query = query.eq("approved", true);
-      }
-      
-      const { data, error } = await query.order("created_at", { ascending: false });
       if (error) throw error;
       return data;
     },
@@ -94,17 +88,17 @@ const BookDetails = () => {
         throw new Error("Senha incorreta");
       }
 
-      // Check if user already has an active rental of this book
+      // Check if user already has an active or pending rental of this book (excluding rejected)
       const { data: existingRental } = await supabase
         .from("rentals")
-        .select("id")
+        .select("id, status")
         .eq("book_id", id)
         .eq("user_id", session.user.id)
-        .is("returned_at", null)
+        .in("status", ["pending", "active"])
         .maybeSingle();
 
       if (existingRental) {
-        throw new Error("Você já possui este livro alugado.");
+        throw new Error("Você já possui este livro alugado ou uma solicitação pendente.");
       }
 
       const { error } = await supabase.from("rentals").insert({

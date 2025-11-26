@@ -2,10 +2,28 @@ import { Header } from "@/components/Header";
 import { Button } from "@/components/ui/button";
 import { Link } from "react-router-dom";
 import { BookOpen, Search, Star, CheckCircle, Clock } from "lucide-react";
-import { mockCurrentUser } from "@/data/mockData";
+import { useState, useEffect } from "react";
+import { supabase } from "@/integrations/supabase/client";
+import { Session } from "@supabase/supabase-js";
 import Footer from "@/components/Footer";
 
 const Index = () => {
+  const [session, setSession] = useState<Session | null>(null);
+
+  useEffect(() => {
+    supabase.auth.getSession().then(({ data: { session } }) => {
+      setSession(session);
+    });
+
+    const {
+      data: { subscription },
+    } = supabase.auth.onAuthStateChange((_event, session) => {
+      setSession(session);
+    });
+
+    return () => subscription.unsubscribe();
+  }, []);
+
   return (
     <div className="min-h-screen bg-gradient-subtle flex flex-col">
       <Header />
@@ -26,7 +44,7 @@ const Index = () => {
                   Explorar Catálogo
                 </Button>
               </Link>
-              {!mockCurrentUser && (
+              {!session && (
                 <Link to="/auth">
                   <Button size="lg" variant="outline" className="text-lg">
                     Criar Conta

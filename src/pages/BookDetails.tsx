@@ -2,46 +2,175 @@ import { Header } from "@/components/Header";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Textarea } from "@/components/ui/textarea";
-import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Star } from "lucide-react";
 import { useParams, useNavigate } from "react-router-dom";
-import { useState } from "react";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { supabase } from "@/integrations/supabase/client";
+import { useState, useEffect } from "react";
 import { toast } from "sonner";
+import { Session } from "@supabase/supabase-js";
+import RentalConfirmDialog from "@/components/RentalConfirmDialog";
 import Footer from "@/components/Footer";
-import { mockBooks, mockReviews, mockCurrentUser } from "@/data/mockData";
 
 const BookDetails = () => {
   const { id } = useParams();
   const navigate = useNavigate();
+  const queryClient = useQueryClient();
+  const [session, setSession] = useState<Session | null>(null);
   const [rating, setRating] = useState(0);
   const [comment, setComment] = useState("");
+  const [showRentalDialog, setShowRentalDialog] = useState(false);
 
-  const book = mockBooks.find((b) => b.id === id);
-  const reviews = mockReviews.filter((r) => r.book_id === id && r.approved);
+  useEffect(() => {
+    supabase.auth.getSession().then(({ data: { session } }) => {
+      setSession(session);
+    });
 
-  const handleRent = () => {
-    if (!mockCurrentUser) {
-      navigate("/auth");
-      return;
-    }
-    toast.success("Livro alugado com sucesso!");
-  };
+    const {
+      data: { subscription },
+    } = supabase.auth.onAuthStateChange((_event, session) => {
+      setSession(session);
+    });
 
-  const handleReview = () => {
-    if (!mockCurrentUser) {
-      navigate("/auth");
-      return;
-    }
+    return () => subscription.unsubscribe();
+  }, []);
 
-    if (!rating || !comment.trim()) {
-      toast.error("Por favor, preencha todos os campos da avaliação.");
-      return;
-    }
+  const { data: book, isLoading } = useQuery({
+    queryKey: ["book", id],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("books")
+        .select("*")
+        .eq("id", id)
+        .single();
+      if (error) throw error;
+      return data;
+    },
+  });
 
-    toast.success("Avaliação enviada com sucesso!");
-    setRating(0);
-    setComment("");
-  };
+  const { data: reviews } = useQuery({
+    queryKey: ["reviews", id],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("reviews")
+        .select(`
+          *,
+          profiles:user_id (
+            name,
+            avatar_url
+          )
+        `)
+        .eq("book_id", id)
+        .order("created_at", { ascending: false });
+      if (error) throw error;
+      return data;
+    },
+  });
+
+  const rentMutation = useMutation({
+    mutationFn: async (password: string) => {
+      if (!session) {
+        navigate("/auth");
+        return;
+      }
+
+      // Verify password
+      const { error: signInError } = await supabase.auth.signInWithPassword({
+        email: session.user.email!,
+        password: password,
+      });
+
+      if (signInError) {
+        throw new Error("Senha incorreta");
+      }
+
+      // Check if user already has an active rental of this book
+      const { data: existingRental } = await supabase
+        .from("rentals")
+        .select("id")
+        .eq("book_id", id)
+        .eq("user_id", session.user.id)
+        .is("returned_at", null)
+        .maybeSingle();
+
+      if (existingRental) {
+        throw new Error("Você já possui este livro alugado.");
+      }
+
+      const { error } = await supabase.from("rentals").insert({
+        book_id: id,
+        user_id: session.user.id,
+      });
+
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      toast.success("Livro alugado com sucesso!");
+      setShowRentalDialog(false);
+      queryClient.invalidateQueries({ queryKey: ["book", id] });
+    },
+    onError: (error: any) => {
+      toast.error(error.message || "Erro ao alugar livro. Tente novamente.");
+    },
+  });
+
+  const reviewMutation = useMutation({
+    mutationFn: async () => {
+      if (!session) {
+        navigate("/auth");
+        return;
+      }
+
+      if (!rating || !comment.trim()) {
+        toast.error("Por favor, preencha todos os campos da avaliação.");
+        return;
+      }
+
+      // Check if user already reviewed this book
+      const { data: existingReview } = await supabase
+        .from("reviews")
+        .select("id")
+        .eq("book_id", id)
+        .eq("user_id", session.user.id)
+        .maybeSingle();
+
+      if (existingReview) {
+        toast.error("Você já avaliou este livro.");
+        return;
+      }
+
+      const { error } = await supabase.from("reviews").insert({
+        book_id: id,
+        user_id: session.user.id,
+        rating,
+        comment: comment.trim(),
+      });
+
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      toast.success("Avaliação enviada com sucesso!");
+      setRating(0);
+      setComment("");
+      queryClient.invalidateQueries({ queryKey: ["reviews", id] });
+    },
+    onError: (error: any) => {
+      console.error("Error submitting review:", error);
+      toast.error(error.message || "Erro ao enviar avaliação. Tente novamente.");
+    },
+  });
+
+  if (isLoading) {
+    return (
+      <div className="min-h-screen bg-gradient-subtle">
+        <Header />
+        <main className="container mx-auto px-4 py-8">
+          <p className="text-center">Carregando...</p>
+        </main>
+      </div>
+    );
+  }
 
   if (!book) {
     return (
@@ -102,12 +231,25 @@ const BookDetails = () => {
             
             <Button
               size="lg"
-              onClick={handleRent}
+              onClick={() => {
+                if (!session) {
+                  navigate("/auth");
+                  return;
+                }
+                setShowRentalDialog(true);
+              }}
               disabled={!book.available}
               className="w-full md:w-auto"
             >
               {book.available ? "Alugar Livro" : "Indisponível"}
             </Button>
+            
+            <RentalConfirmDialog
+              open={showRentalDialog}
+              onOpenChange={setShowRentalDialog}
+              onConfirm={(password) => rentMutation.mutateAsync(password)}
+              isLoading={rentMutation.isPending}
+            />
           </div>
         </div>
 
@@ -115,7 +257,7 @@ const BookDetails = () => {
         <div className="space-y-6">
           <h2 className="text-2xl font-bold">Avaliações</h2>
           
-          {mockCurrentUser && (
+          {session && (
             <Card className="shadow-book">
               <CardContent className="pt-6 space-y-4">
                 <div>
@@ -149,27 +291,31 @@ const BookDetails = () => {
                   />
                 </div>
                 
-                <Button onClick={handleReview}>
-                  Enviar Avaliação
+                <Button
+                  onClick={() => reviewMutation.mutate()}
+                  disabled={reviewMutation.isPending}
+                >
+                  {reviewMutation.isPending ? "Enviando..." : "Enviar Avaliação"}
                 </Button>
               </CardContent>
             </Card>
           )}
 
           <div className="space-y-4">
-            {reviews.length > 0 ? (
-              reviews.map((review) => (
+            {reviews && reviews.length > 0 ? (
+              reviews.map((review: any) => (
                 <Card key={review.id} className="shadow-book">
                   <CardContent className="pt-6">
                     <div className="flex items-start gap-4 mb-3">
                       <Avatar className="h-10 w-10">
+                        <AvatarImage src={review.profiles?.avatar_url} alt={review.profiles?.name} />
                         <AvatarFallback>
-                          {review.user_name.charAt(0)}
+                          {review.profiles?.name?.charAt(0) || "U"}
                         </AvatarFallback>
                       </Avatar>
                       <div className="flex-1">
                         <div className="flex items-center justify-between mb-1">
-                          <span className="font-semibold">{review.user_name}</span>
+                          <span className="font-semibold">{review.profiles?.name || "Usuário"}</span>
                           <span className="text-sm text-muted-foreground">
                             {new Date(review.created_at).toLocaleDateString("pt-BR")}
                           </span>

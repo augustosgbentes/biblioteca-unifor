@@ -6,9 +6,18 @@ import { useState, useEffect } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { Session } from "@supabase/supabase-js";
 import Footer from "@/components/Footer";
+import useEmblaCarousel from "embla-carousel-react";
+import Autoplay from "embla-carousel-autoplay";
+import heroMulher from "@/assets/hero-mulher-biblioteca.png";
+import heroHomem from "@/assets/hero-homem-biblioteca.png";
 
 const Index = () => {
   const [session, setSession] = useState<Session | null>(null);
+  const [emblaRef] = useEmblaCarousel({ loop: true }, [
+    Autoplay({ delay: 4000, stopOnInteraction: false }),
+  ]);
+
+  const heroImages = [heroMulher, heroHomem];
 
   useEffect(() => {
     supabase.auth.getSession().then(({ data: { session } }) => {
@@ -30,27 +39,45 @@ const Index = () => {
       
       <main className="flex-1">
         {/* Hero Section */}
-        <section className="container mx-auto px-4 py-20 text-center">
-          <div className="max-w-3xl mx-auto space-y-6">
-            <h1 className="text-5xl md:text-6xl font-bold text-foreground">
-              Sua Biblioteca <span className="bg-gradient-warm bg-clip-text text-transparent">Virtual</span>
-            </h1>
-            <p className="text-xl text-muted-foreground">
-              Descubra, alugue e avalie milhares de livros. Tudo em um só lugar.
-            </p>
-            <div className="flex gap-4 justify-center pt-4">
-              <Link to="/catalog">
-                <Button size="lg" className="text-lg">
-                  Explorar Catálogo
-                </Button>
-              </Link>
-              {!session && (
-                <Link to="/auth">
-                  <Button size="lg" variant="outline" className="text-lg">
-                    Criar Conta
+        <section className="relative overflow-hidden">
+          {/* Background Carousel */}
+          <div className="absolute inset-0" ref={emblaRef}>
+            <div className="flex h-full">
+              {heroImages.map((image, index) => (
+                <div key={index} className="relative flex-[0_0_100%] min-w-0">
+                  <img
+                    src={image}
+                    alt={`Biblioteca ${index + 1}`}
+                    className="w-full h-full object-cover opacity-20"
+                  />
+                </div>
+              ))}
+            </div>
+          </div>
+
+          {/* Content */}
+          <div className="relative container mx-auto px-4 py-20 text-center">
+            <div className="max-w-3xl mx-auto space-y-6">
+              <h1 className="text-5xl md:text-6xl font-bold text-foreground">
+                Sua Biblioteca <span className="bg-gradient-warm bg-clip-text text-transparent">Virtual</span>
+              </h1>
+              <p className="text-xl text-muted-foreground">
+                Descubra, alugue e avalie milhares de livros. Tudo em um só lugar.
+              </p>
+              <div className="flex gap-4 justify-center pt-4">
+                <Link to="/catalog">
+                  <Button size="lg" className="text-lg">
+                    Explorar Catálogo
                   </Button>
                 </Link>
-              )}
+                {!session && (
+                  <Link to="/auth">
+                    <Button size="lg" variant="outline" className="text-lg">
+                      Criar Conta
+                    </Button>
+                  </Link>
+                )}
+              </div>
             </div>
           </div>
         </section>

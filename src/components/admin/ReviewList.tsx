@@ -65,7 +65,9 @@ const ReviewList = () => {
         description: "A avaliação foi aprovada e agora está visível para todos.",
       });
 
+      // Invalidate both admin reviews and book reviews queries
       queryClient.invalidateQueries({ queryKey: ["admin-reviews"] });
+      queryClient.invalidateQueries({ queryKey: ["reviews"] });
     } catch (error: any) {
       toast({
         title: "Erro",

@@ -50,7 +50,7 @@ const BookDetails = () => {
   });
 
   const { data: reviews } = useQuery({
-    queryKey: ["reviews", id, session?.user?.id],
+    queryKey: ["reviews", id],
     queryFn: async () => {
       const { data, error } = await supabase
         .from("reviews")
@@ -65,7 +65,10 @@ const BookDetails = () => {
         .eq("approved", true)
         .order("created_at", { ascending: false });
       
-      if (error) throw error;
+      if (error) {
+        console.error("Error fetching reviews:", error);
+        throw error;
+      }
       return data;
     },
     enabled: !!id,

@@ -12,17 +12,42 @@ const ReviewList = () => {
   const { data: reviews, isLoading } = useQuery({
     queryKey: ["admin-reviews"],
     queryFn: async () => {
-      const { data, error } = await supabase
+      // Buscar reviews com books
+      const { data: reviewsData, error: reviewsError } = await supabase
         .from("reviews")
         .select(`
-          *,
-          books (title),
-          profiles (name, email)
+          id,
+          rating,
+          comment,
+          created_at,
+          approved,
+          user_id,
+          book_id,
+          books:book_id (
+            title
+          )
         `)
         .order("created_at", { ascending: false });
 
-      if (error) throw error;
-      return data;
+      if (reviewsError) throw reviewsError;
+      if (!reviewsData) return [];
+
+      // Buscar profiles dos usuários
+      const userIds = [...new Set(reviewsData.map(r => r.user_id))];
+      const { data: profilesData, error: profilesError } = await supabase
+        .from("profiles")
+        .select("user_id, name, email, enrollment, course")
+        .in("user_id", userIds);
+
+      if (profilesError) throw profilesError;
+
+      // Combinar os dados
+      const profilesMap = new Map(profilesData?.map(p => [p.user_id, p]) || []);
+      
+      return reviewsData.map(review => ({
+        ...review,
+        profiles: profilesMap.get(review.user_id) || null
+      }));
     },
   });
 
@@ -107,7 +132,9 @@ const ReviewList = () => {
             </div>
             <p className="text-sm text-muted-foreground mb-2">{review.comment}</p>
             <p className="text-xs text-muted-foreground">
-              Por: {review.profiles?.name} ({review.profiles?.email})
+              Por: {review.profiles?.name || "N/A"} - {review.profiles?.enrollment || "N/A"} - {review.profiles?.course || "N/A"}
+              <br />
+              Email: {review.profiles?.email || "N/A"}
               <br />
               Em: {new Date(review.created_at).toLocaleDateString("pt-BR")}
               <br />

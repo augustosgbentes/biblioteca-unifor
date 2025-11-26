@@ -22,26 +22,41 @@ const RentalList = () => {
   const { data: rentals, isLoading } = useQuery({
     queryKey: ["admin-rentals"],
     queryFn: async () => {
-      const { data, error } = await supabase
+      // Buscar rentals com books
+      const { data: rentalsData, error: rentalsError } = await supabase
         .from("rentals")
         .select(`
           id,
           rented_at,
           returned_at,
           status,
+          user_id,
+          book_id,
           books:book_id (
             title
-          ),
-          profiles:user_id (
-            name,
-            enrollment,
-            course
           )
         `)
         .order("rented_at", { ascending: false });
 
-      if (error) throw error;
-      return data;
+      if (rentalsError) throw rentalsError;
+      if (!rentalsData) return [];
+
+      // Buscar profiles dos usuários
+      const userIds = [...new Set(rentalsData.map(r => r.user_id))];
+      const { data: profilesData, error: profilesError } = await supabase
+        .from("profiles")
+        .select("user_id, name, enrollment, course")
+        .in("user_id", userIds);
+
+      if (profilesError) throw profilesError;
+
+      // Combinar os dados
+      const profilesMap = new Map(profilesData?.map(p => [p.user_id, p]) || []);
+      
+      return rentalsData.map(rental => ({
+        ...rental,
+        profiles: profilesMap.get(rental.user_id) || null
+      }));
     },
   });
 
